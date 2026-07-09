@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { getExpenses, createExpense } from "../services/api";
 import { Expense, ExpenseFormData } from "../types";
 import YearNavigation from "../components/YearNavigation";
@@ -8,6 +8,42 @@ import { CalendarExpenseTable } from "../components/CalendarExpenseTable";
 import { ExpenseForm } from "../components/ExpenseForm";
 import { Modal, Button } from "../vibes";
 import { COLORS } from "../constants/colors";
+
+const pageStyle: React.CSSProperties = {
+  padding: "48px 64px",
+  minHeight: "100vh",
+  background: COLORS.secondary.s01,
+};
+
+const headerStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: "24px",
+  justifyContent: "space-between",
+};
+
+const leftHeaderStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: "24px",
+};
+
+const titleStyle: React.CSSProperties = {
+  fontSize: "40px",
+  fontWeight: 700,
+  color: COLORS.secondary.s10,
+  margin: 0,
+  flexShrink: 0,
+};
+
+const loadingStyle: React.CSSProperties = {
+  display: "flex",
+  justifyContent: "center",
+  alignItems: "center",
+  padding: "48px",
+  fontSize: "18px",
+  color: COLORS.secondary.s08,
+};
 
 const HistoryPage: React.FC = () => {
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -83,60 +119,28 @@ const HistoryPage: React.FC = () => {
   };
 
   // Calculate category breakdown
-  const categoryData = expenses.reduce(
-    (acc, expense) => {
-      const category = expense.category || "Uncategorized";
-      if (!acc[category]) {
-        acc[category] = { category, amount: 0, count: 0 };
-      }
-      acc[category].amount += Number(expense.amount);
-      acc[category].count += 1;
-      return acc;
-    },
-    {} as Record<string, { category: string; amount: number; count: number }>,
-  );
+  const categories = useMemo(() => {
+    const categoryData = expenses.reduce(
+      (acc, expense) => {
+        const category = expense.category || "Uncategorized";
+        if (!acc[category]) {
+          acc[category] = { category, amount: 0, count: 0 };
+        }
+        acc[category].amount += Number(expense.amount);
+        acc[category].count += 1;
+        return acc;
+      },
+      {} as Record<string, { category: string; amount: number; count: number }>,
+    );
 
-  const categories = Object.values(categoryData).sort(
-    (a, b) => b.amount - a.amount,
-  );
-  const total = categories.reduce((sum, cat) => sum + cat.amount, 0);
-  const totalCount = categories.reduce((sum, cat) => sum + cat.count, 0);
+    return Object.values(categoryData).sort((a, b) => b.amount - a.amount);
+  }, [expenses]);
 
-  const pageStyle: React.CSSProperties = {
-    padding: "48px 64px",
-    minHeight: "100vh",
-    background: COLORS.secondary.s01,
-  };
-
-  const headerStyle: React.CSSProperties = {
-    display: "flex",
-    alignItems: "center",
-    gap: "24px",
-    justifyContent: "space-between",
-  };
-
-  const leftHeaderStyle: React.CSSProperties = {
-    display: "flex",
-    alignItems: "center",
-    gap: "24px",
-  };
-
-  const titleStyle: React.CSSProperties = {
-    fontSize: "40px",
-    fontWeight: 700,
-    color: COLORS.secondary.s10,
-    margin: 0,
-    flexShrink: 0,
-  };
-
-  const loadingStyle: React.CSSProperties = {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: "48px",
-    fontSize: "18px",
-    color: COLORS.secondary.s08,
-  };
+  const { total, totalCount } = useMemo(() => {
+    const total = categories.reduce((sum, cat) => sum + cat.amount, 0);
+    const totalCount = categories.reduce((sum, cat) => sum + cat.count, 0);
+    return { total, totalCount };
+  }, [categories]);
 
   return (
     <div style={pageStyle}>
